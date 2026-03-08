@@ -158,4 +158,4 @@ if __name__ == "__main__":
         fetch_latest_stories(TARGET_USER)
 
         print("\n💤 Sleeping for 10 minutes to respect API rate limits...")
-        time.sleep(60)
+        time.sleep(600)
