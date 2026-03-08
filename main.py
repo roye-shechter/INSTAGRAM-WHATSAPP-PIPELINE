@@ -13,36 +13,39 @@ def home():
 def run_flask():
     app.run(host='0.0.0.0', port=10000)
 
-# הפעלת שרת הדמה בשרשור נפרד כדי שלא יעצור את הבוט
 threading.Thread(target=run_flask).start()
 
 # API Configuration
-API_KEY = "YOUR_RAPIDAPI_KEY_HERE"
+API_KEY = os.environ.get('API_KEY')
 API_HOST = "instagram-scraper-stable-api.p.rapidapi.com"
 API_URL = "https://instagram-scraper-stable-api.p.rapidapi.com/get_ig_user_stories.php"
 
 DB_FILE = "seen_ids.txt"
 
-GREEN_ID = "YOUR_GREEN_ID_HERE"
-GREEN_TOKEN = "YOUR_GREEN_TOKEN_HERE"
+GREEN_ID = os.environ.get('GREEN_ID')
+GREEN_TOKEN = os.environ.get('GREEN_TOKEN')
 
+def send_whatsapp_media(story_url, is_video=False):
+    url = f"https://7103.api.greenapi.com/waInstance{GREEN_ID}/sendFileByUrl/{GREEN_TOKEN}"
 
-def upload_to_whatsapp_status(file_path):
-    url = f"https://7103.api.greenapi.com/waInstance{GREEN_ID}/sendFileByUpload/{GREEN_TOKEN}"
+    # הגדרת שם הקובץ לפי סוג המדיה
+    file_name = "story.mp4" if is_video else "story.jpg"
 
     payload = {
-        'chatId': 'status@broadcast',
-        'caption': 'Auto-Synced from Instagram 🔄'
+        'chatId': '972586696404@c.us',
+        'urlFile': story_url,
+        'fileName': file_name,
+        'caption': '🔔 NEW STORY'
     }
 
+    headers = {'Content-Type': 'application/json'}
+
     try:
-        with open(file_path, 'rb') as f:
-            files = {'file': f}
-            response = requests.post(url, data=payload, files=files)
-            response.raise_for_status()
-            print(f"✅ SUCCESS: {file_path} uploaded to WhatsApp Status!")
+        response = requests.post(url, json=payload, headers=headers)
+        response.raise_for_status()
+        print(f"✅ SUCCESS: Media sent to WhatsApp!")
     except Exception as e:
-        print(f"❌ WhatsApp Upload Error: {e}")
+        print(f"❌ WhatsApp Error: {e}")
 
 def fetch_latest_stories(username):
     """
@@ -107,24 +110,15 @@ def fetch_latest_stories(username):
 
                     # 3. Download the file if a URL was found
                     if media_url:
-                        file_name = f"story_{story_id}{file_ext}"
-                        print(f"--> Downloading media file: {file_name}...")
+                        print(f"--> Sending media to WhatsApp: {story_id}...")
 
                         try:
-                            # Make a GET request to fetch the actual image/video data
-                            media_response = requests.get(media_url)
-                            media_response.raise_for_status()
-
-                            # Write the binary data to a file on your disk
-                            with open(file_name, "wb") as media_file:
-                                media_file.write(media_response.content)
-
-                            upload_to_whatsapp_status(file_name)
-
-                            print(f"✅ Successfully saved {file_name} to your PyCharm project folder!\n")
-
+                            # בודק אם הסיומת היא mp4 כדי לעדכן את הפונקציה שזה וידאו
+                            is_vid = (file_ext == ".mp4")
+                            send_whatsapp_media(media_url, is_video=is_vid)
+                            print(f"✅ Successfully triggered WhatsApp delivery for {story_id}!\n")
                         except Exception as e:
-                            print(f"❌ Failed to download media: {e}\n")
+                            print(f"❌ Failed to trigger WhatsApp: {e}\n")
                     else:
                         print("⚠️ Could not find a valid media URL in the API response.\n")
 
