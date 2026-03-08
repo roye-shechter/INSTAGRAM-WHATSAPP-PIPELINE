@@ -68,7 +68,7 @@ def fetch_latest_stories(username):
     try:
         # Send the POST request to the API
         response = requests.post(API_URL, data=payload, headers=headers)
-
+        print(f"API Response Status: {response.status_code}")
         # Automatically trigger an exception if the HTTP request failed (e.g., 404, 500)
         response.raise_for_status()
 
