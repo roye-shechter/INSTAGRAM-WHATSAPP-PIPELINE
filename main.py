@@ -1,6 +1,20 @@
 import requests
 import os
 import time
+from flask import Flask
+import threading
+
+app = Flask('')
+
+@app.route('/')
+def home():
+    return "I am alive!"
+
+def run_flask():
+    app.run(host='0.0.0.0', port=10000)
+
+# הפעלת שרת הדמה בשרשור נפרד כדי שלא יעצור את הבוט
+threading.Thread(target=run_flask).start()
 
 # API Configuration
 API_KEY = "YOUR_RAPIDAPI_KEY_HERE"
