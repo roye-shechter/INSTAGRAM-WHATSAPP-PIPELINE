@@ -66,10 +66,13 @@ def fetch_latest_stories(username):
     print(f"Checking stories for: {username}...")
 
     try:
-        # Send the POST request to the API
-        response = requests.post(API_URL, data=payload, headers=headers)
-        print(f"API Response Status: {response.status_code}")
-        # Automatically trigger an exception if the HTTP request failed (e.g., 404, 500)
+        # 1. כאן הבוט שולח את הבקשה (הוספנו timeout של 30 שניות)
+        response = requests.post(API_URL, data=payload, headers=headers, timeout=30)
+
+        # 2. כאן בדיוק השורה החדשה! (הוספנו flush=True)
+        print(f"API Response Status: {response.status_code}", flush=True)
+
+        # 3. כאן הבוט מוודא שהבקשה לא נכשלה
         response.raise_for_status()
 
         # Parse the JSON response
@@ -155,4 +158,4 @@ if __name__ == "__main__":
         fetch_latest_stories(TARGET_USER)
 
         print("\n💤 Sleeping for 10 minutes to respect API rate limits...")
-        time.sleep(600)
+        time.sleep(60)
