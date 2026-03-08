@@ -1,35 +1,41 @@
-# InstaSync-Pipeline: Automated Social Media to WhatsApp Integration
+# Instagram-to-WhatsApp Sync Service 🔄📱
 
-## Executive Summary
-A robust, Python-based integration pipeline designed to bridge social media activity with instant messaging endpoints. The system automates content monitoring and delivery by orchestrating multiple third-party APIs into a seamless data flow. 
+![Python](https://img.shields.io/badge/Python-3.x-blue.svg)
+![Flask](https://img.shields.io/badge/Flask-Lightweight-green.svg)
+![Deployment](https://img.shields.io/badge/Deployment-Render-purple.svg)
+![Maintenance](https://img.shields.io/badge/Maintained%3F-yes-brightgreen.svg)
 
-**Developed by Roye Schechter** *Electrical Engineering & Computer Science Student at the Hebrew University of Jerusalem*.
+> An automated, cloud-native microservice that monitors target Instagram profiles for new Stories and securely forwards the media directly to a WhatsApp chat.
 
----
+## 📖 Overview
+A lightweight Python service designed to bridge Instagram and WhatsApp. Built with a focus on efficient data structures, secure configuration, and resilient cloud deployment. It extracts high-resolution images and videos via RESTful APIs and delivers them in near real-time.
 
-## System Architecture
-The system operates as a continuous **Data Pipeline (ETL-inspired)**:
-1. **Extraction (API Polling):** Periodically polls the Instagram Scraper API to retrieve metadata from targeted profiles.
-2. **Transformation & Logic:** Processes raw JSON responses and filters content based on unique identifiers to determine new activity.
-3. **State Management (Idempotency):** Implements a local persistence layer (`seen_ids.txt`) to ensure data is processed exactly once, preventing duplicate notifications.
-4. **Delivery:** Dispatches formatted alerts and media links to a WhatsApp endpoint via the Green API.
+## 🏗️ Architecture & Workflow
+1. **Polling Engine:** Periodically fetches data from the RapidAPI Instagram endpoint.
+2. **State Management:** Utilizes a Hash Table (`Set` in Python) backed by a local file system to achieve **$O(1)$ constant-time lookups** for duplicate detection.
+3. **Media Parsing:** Processes complex JSON payloads to dynamically extract `.mp4` and `.jpg` candidate URLs.
+4. **Delivery Pipeline:** Securely triggers the Green-API webhook to push media to the target WhatsApp client.
+5. **Keep-Alive Server:** A Flask server runs on a background `daemon` thread to satisfy cloud provider (Render) health checks without blocking the main worker loop.
 
-## Key Engineering Features
-* **Persistent State Handling:** Uses file-based caching to maintain state across system restarts, ensuring zero data duplication and high reliability.
-* **Modular Design:** The codebase is architected with clear separation between core logic and API integration, allowing for future scalability to other social platforms.
-* **Resource Optimization:** Implements calculated polling intervals to respect external API rate limits and minimize cloud compute costs.
-* **Deployment Ready:** Optimized for 24/7 operation on cloud platforms (PaaS) such as Render or Microsoft Azure.
+## 💻 Tech Stack & Core Concepts
+* **Language & Frameworks:** Python 3, Flask, `requests`.
+* **APIs Integrated:** RapidAPI (Instagram Scraper), Green-API (WhatsApp).
+* **Engineering Concepts:** Multithreading, Time Complexity Optimization ($O(1)$ search), Environment Variable Security, REST API integration.
 
-## Tech Stack
-* **Language:** Python 3.13
-* **Data Integration:** RESTful APIs (RapidAPI & Green API)
-* **Environment:** Git-controlled, cloud-compatible architecture
-* **Dependencies:** Managed via `requirements.txt` for consistent environment replication
+## 🚀 Quick Start / Setup
 
-## Project Structure
-* `main.py`: The central orchestration engine and logic controller.
-* `requirements.txt`: Dependency manifest for environment setup.
-* `seen_ids.txt`: Local database for state persistence and duplicate prevention.
+### Prerequisites
+Define the following Environment Variables in your local environment or cloud deployment dashboard:
+* `API_KEY`: RapidAPI access key.
+* `GREEN_ID` & `GREEN_TOKEN`: Green-API credentials.
+* `GREEN_HOST`: Green-API base URL (e.g., `https://7103.api.greenapi.com`).
+* `TARGET_PHONE`: WhatsApp number (country code + number).
+* `TARGET_USER`: Instagram username to track.
 
----
-*Note: This project was developed as part of a continuous learning journey in system integration and backend engineering.*
+### Running Locally
+
+```bash
+git clone https://github.com/royeshechter-source/instagram-to-whatsapp-sync.git
+cd instagram-to-whatsapp-sync
+pip install requests flask
+python main.py

@@ -1,9 +1,17 @@
-import requests
+# 1. Standard Library Imports
 import os
 import time
-from flask import Flask
 import threading
+import logging
 
+logging.basicConfig(
+    level=logging.INFO,
+    format='%(asctime)s - %(levelname)s - %(message)s'
+)
+
+# 2. Third-Party Imports
+import requests
+from flask import Flask
 app = Flask('')
 
 @app.route('/')
@@ -11,9 +19,10 @@ def home():
     return "I am alive!"
 
 def run_flask():
-    app.run(host='0.0.0.0', port=10000)
+    port = int(os.environ.get('PORT', 10000))
+    app.run(host='0.0.0.0', port=port)
 
-threading.Thread(target=run_flask).start()
+threading.Thread(target=run_flask, daemon=True).start()
 
 # API Configuration
 API_KEY = os.environ.get('API_KEY')
@@ -24,15 +33,17 @@ DB_FILE = "seen_ids.txt"
 
 GREEN_ID = os.environ.get('GREEN_ID')
 GREEN_TOKEN = os.environ.get('GREEN_TOKEN')
+GREEN_HOST = os.environ.get('GREEN_HOST')
+TARGET_PHONE = os.environ.get('TARGET_PHONE')
 
-def send_whatsapp_media(story_url, is_video=False):
-    url = f"https://7103.api.greenapi.com/waInstance{GREEN_ID}/sendFileByUrl/{GREEN_TOKEN}"
+def send_whatsapp_media(story_url: str, is_video: bool = False) -> None:
 
-    # הגדרת שם הקובץ לפי סוג המדיה
+    url = f"{GREEN_HOST}/waInstance{GREEN_ID}/sendFileByUrl/{GREEN_TOKEN}"
+
     file_name = "story.mp4" if is_video else "story.jpg"
 
     payload = {
-        'chatId': '972586696404@c.us',
+        'chatId': f'{TARGET_PHONE}@c.us',
         'urlFile': story_url,
         'fileName': file_name,
         'caption': '🔔 NEW STORY'
@@ -43,11 +54,11 @@ def send_whatsapp_media(story_url, is_video=False):
     try:
         response = requests.post(url, json=payload, headers=headers)
         response.raise_for_status()
-        print(f"✅ SUCCESS: Media sent to WhatsApp!")
+        logging.info(f"✅ SUCCESS: Media sent to WhatsApp!")
     except Exception as e:
-        print(f"❌ WhatsApp Error: {e}")
+        logging.error(f"❌ WhatsApp Error: {e}")
 
-def fetch_latest_stories(username):
+def fetch_latest_stories(username: str) -> list | None:
     """
     Fetches the latest Instagram stories for a given user using RapidAPI.
     Handles network errors gracefully.
@@ -63,16 +74,13 @@ def fetch_latest_stories(username):
         "username_or_url": username
     }
 
-    print(f"Checking stories for: {username}...")
+    logging.info(f"Checking stories for: {username}...")
 
     try:
-        # 1. כאן הבוט שולח את הבקשה (הוספנו timeout של 30 שניות)
         response = requests.post(API_URL, data=payload, headers=headers, timeout=30)
 
-        # 2. כאן בדיוק השורה החדשה! (הוספנו flush=True)
-        print(f"API Response Status: {response.status_code}", flush=True)
+        logging.info(f"API Response Status: {response.status_code}")
 
-        # 3. כאן הבוט מוודא שהבקשה לא נכשלה
         response.raise_for_status()
 
         # Parse the JSON response
@@ -80,18 +88,18 @@ def fetch_latest_stories(username):
 
         # The server returns a list directly when stories are found
         if isinstance(data, list) and len(data) > 0:
-            print(f"Success! Found {len(data)} stories.")
-            seen_ids = []
+            logging.info(f"Success! Found {len(data)} stories.")
+            seen_ids = set()
 
             if os.path.exists(DB_FILE):
                 with open(DB_FILE, "r") as file:
-                    seen_ids = file.read().splitlines()
+                    seen_ids = set(file.read().splitlines())
 
             for story in data:
                 story_id = str(story.get('id'))
 
                 if story_id not in seen_ids:
-                    print(f"NEW STORY DETECTED! ID: {story_id}")
+                    logging.info(f"NEW STORY DETECTED! ID: {story_id}")
 
                     with open(DB_FILE, "a") as file:
                         file.write(story_id + "\n")
@@ -113,49 +121,49 @@ def fetch_latest_stories(username):
 
                     # 3. Download the file if a URL was found
                     if media_url:
-                        print(f"--> Sending media to WhatsApp: {story_id}...")
+                        logging.info(f"--> Sending media to WhatsApp: {story_id}...")
 
                         try:
-                            # בודק אם הסיומת היא mp4 כדי לעדכן את הפונקציה שזה וידאו
                             is_vid = (file_ext == ".mp4")
                             send_whatsapp_media(media_url, is_video=is_vid)
-                            print(f"✅ Successfully triggered WhatsApp delivery for {story_id}!\n")
+                            logging.info(f"✅ Successfully triggered WhatsApp delivery for {story_id}!\n")
                         except Exception as e:
-                            print(f"❌ Failed to trigger WhatsApp: {e}\n")
+                            logging.error(f"❌ Failed to trigger WhatsApp: {e}\n")
                     else:
-                        print("⚠️ Could not find a valid media URL in the API response.\n")
+                        logging.info("⚠️ Could not find a valid media URL in the API response.\n")
 
-                    print("--> Preparing to send WhatsApp message...\n")
+                    logging.info("--> Preparing to send WhatsApp message...\n")
 
                 else:
-                    print(f"Story {story_id} is already known. Skipping...")
+                    logging.info(f"Story {story_id} is already known. Skipping...")
 
 
             return data
 
         else:
-            print("No stories found or the response is empty.")
+            logging.info("No stories found or the response is empty.")
             return None
 
     # Catch network-related errors (e.g., no internet, connection timeout)
     except requests.exceptions.RequestException as network_error:
-        print(f"Network error occurred: {network_error}")
+        logging.error(f"Network error occurred: {network_error}")
         return None
 
     # Catch any other unexpected errors (e.g., bad JSON format from the server)
     except Exception as general_error:
-        print(f"An unexpected error occurred: {general_error}")
+        logging.error(f"An unexpected error occurred: {general_error}")
         return None
 
 
-if __name__ == "__main__":
-    TARGET_USER = "instegram.whatsup.project"
 
-    print("🚀 Starting Insta-to-WhatsApp Sync Service...")
-    print("Press Ctrl+C to stop.\n")
+
+if __name__ == "__main__":
+    TARGET_USER = os.environ.get('TARGET_USER', 'instegram.whatsup.project')
+    logging.info("🚀 Starting Insta-to-WhatsApp Sync Service...")
+    logging.info("Press Ctrl+C to stop.\n")
 
     while True:
         fetch_latest_stories(TARGET_USER)
 
-        print("\n💤 Sleeping for 10 minutes to respect API rate limits...")
+        logging.info("\n💤 Sleeping for 10 minutes to respect API rate limits...")
         time.sleep(600)
