@@ -1,3 +1,23 @@
+"""
+Instagram-to-WhatsApp Media Pipeline
+------------------------------------
+A robust automation service designed to monitor Instagram stories in real-time
+and synchronize media content to WhatsApp via Green-API.
+
+Key Technical Features:
+- Real-time Scraper: Integration with RapidAPI for dynamic story fetching.
+- Cloud-Ready Infrastructure: Built-in Flask health-check server to ensure 24/7
+  uptime on cloud platforms like Render.
+- Optimized Logic: O(1) duplicate detection using local state tracking to
+  prevent redundant notifications.
+- Multi-threaded Architecture: Concurrent execution of the polling loop and
+  the web server.
+- Secure Configuration: Fully driven by environment variables for API keys
+  and target credentials.
+
+Developed by: Roye Schechter
+"""
+
 # 1. Standard Library Imports
 import os
 import time
